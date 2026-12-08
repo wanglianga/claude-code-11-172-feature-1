@@ -3,80 +3,111 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>席位设备管理与客户端模拟</title>
-  <link rel="stylesheet" href="/src/styles.css">
+  <title>部门调拨 · 中心合同总览</title>
+  <link rel="stylesheet" href="/src/console.css">
 </head>
 <body>
-<main class="layout">
-  <header class="page-head">
-    <h1>软件席位 · 本地设备管理</h1>
-    <p id="stats" class="stats" aria-live="polite"></p>
+<main class="wrap">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">企业席位管理 · 合同总览</p>
+      <h1>中心合同六席 · 部门调拨</h1>
+      <p class="sub">从合同总览进入部门调拨。设备资格沿用既有规则：登记在册、未释放的设备可申请启动；失联保留席位，释放才回收，服务确认后才变更。</p>
+    </div>
+    <a class="nav-link" href="/ledger.html">设备台账（既有资格规则）</a>
   </header>
 
-  <section class="toolbar" aria-label="筛选与同步">
-    <label class="field">设备号筛选
-      <input id="find" type="search" placeholder="输入设备号片段，如 D2399" autocomplete="off">
-    </label>
-    <label class="field">状态筛选
-      <select id="state-filter">
-        <option value="all">全部状态</option>
-        <option value="active">占用中</option>
-        <option value="known">在线正常</option>
-        <option value="inactive">失联（席位保留）</option>
-        <option value="released">已释放</option>
-      </select>
-    </label>
-    <button id="clear-filter" type="button">清除筛选</button>
-    <button id="reload" type="button" class="primary">同步设备（模拟重连通知）</button>
-  </section>
-
-  <section class="list-panel">
-    <div class="list-head">
-      <h2>设备台账（虚拟滚动）</h2>
-      <p id="count" class="count" aria-live="polite"></p>
+  <section id="overview" class="panel" data-test="overview" aria-labelledby="overview-title">
+    <div class="panel-head">
+      <h2 id="overview-title">合同席位总览</h2>
+      <span id="invariant" class="badge"></span>
     </div>
-    <div class="ledger-frame">
-      <div class="ledger-cols" aria-hidden="true">
-        <span>设备号</span><span>状态</span><span>版本</span><span>席位</span><span>备注</span>
+    <div class="matrix" role="table" aria-label="合同席位分布">
+      <div class="mrow head" role="row">
+        <span>单元</span><span>配额</span><span>已用</span><span>空闲</span><span>说明</span>
       </div>
-      <div id="ledger" tabindex="0" role="listbox" aria-label="设备列表" aria-multiselectable="false"></div>
+      <div class="mrow" role="row" data-dept="A">
+        <span class="dept">甲部</span>
+        <span id="a-alloc" class="num">3</span>
+        <span id="a-used" class="num">3</span>
+        <span id="a-idle" class="num">0</span>
+        <span id="a-note" class="note">三席均已用</span>
+      </div>
+      <div class="mrow" role="row" data-dept="B">
+        <span class="dept">乙部</span>
+        <span id="b-alloc" class="num">3</span>
+        <span id="b-used" class="num">2</span>
+        <span id="b-idle" class="num">1</span>
+        <span id="b-note" class="note">三席中两席在用</span>
+      </div>
+      <div class="mrow transit" role="row" data-dept="T">
+        <span class="dept">调拨中</span>
+        <span id="t-seats" class="num">0</span>
+        <span class="num">—</span>
+        <span class="num">—</span>
+        <span id="t-note" class="note">中心待确认</span>
+      </div>
     </div>
-    <p id="empty-hint" class="muted" hidden>当前筛选没有匹配设备。</p>
-    <div class="list-actions">
-      <button id="next" type="button">下一批（向后 25 行）</button>
-      <button id="end" type="button">跳到末尾</button>
-      <span class="kbd-hint">列表聚焦后可用 ↑ / ↓ 浏览并选中，无需输入精确设备号</span>
-    </div>
+    <p class="hint">调拨中的席位不计入任一部门空闲，直到中心确认才并入甲部增额；任何阶段甲部、乙部与调拨中之和恒为合同 6 席。</p>
   </section>
 
-  <section class="side">
-    <div class="card">
-      <h2>设备详情与选中行</h2>
-      <div id="detail"></div>
-      <p id="client-seat" class="client-seat" role="status" aria-live="polite"></p>
+  <div class="columns">
+    <div class="col">
+      <section class="panel" data-test="flow" aria-labelledby="flow-title">
+        <h2 id="flow-title">调拨流程</h2>
+        <p id="stage" class="stage" aria-live="polite"></p>
+        <div class="actions">
+          <button id="transfer" type="button" class="primary">转出乙部空闲席</button>
+          <button id="confirm" type="button">中心确认增额</button>
+          <button id="reset" type="button" class="ghost">重置演练</button>
+        </div>
+        <h3>席位去向记录</h3>
+        <ul id="moves" class="log"></ul>
+      </section>
+
+      <section class="panel" data-test="launch" aria-labelledby="launch-title">
+        <h2 id="launch-title">甲第4台设备启动</h2>
+        <p id="device" class="device-line"></p>
+        <p id="qual" class="qual"></p>
+        <button id="launch" type="button" class="primary">启动同一台设备（甲第4台）</button>
+        <p id="device-state" class="state-badge" aria-live="polite"></p>
+        <h3>启动尝试记录</h3>
+        <ul id="attempts" class="log"></ul>
+      </section>
     </div>
 
-    <div class="card">
-      <h2>本地客户端模拟</h2>
-      <p class="muted">客户端只读取服务已确认的席位状态；失联不会自行释放。</p>
-      <label class="field">查询设备号
-        <input id="client-lookup" type="search" placeholder="如 D2399，支持部分匹配" autocomplete="off">
-      </label>
-      <button id="client-query" type="button">查询客户端席位</button>
-      <p id="client-result" class="client-result" role="status" aria-live="polite"></p>
-    </div>
+    <div class="col">
+      <section class="panel" data-test="archives" aria-labelledby="archive-title">
+        <h2 id="archives-heading">部门设备档案</h2>
+        <div class="tabs" role="tablist" aria-label="部门档案切换">
+          <button id="tab-a" type="button" role="tab" data-archive="A" aria-selected="true">甲部档案</button>
+          <button id="tab-b" type="button" role="tab" data-archive="B" aria-selected="false">乙部档案</button>
+        </div>
+        <div class="viewer">
+          <h3 id="archive-title">尚未读取档案</h3>
+          <p id="archive-meta" class="meta"></p>
+          <dl class="records">
+            <dt>首条记录</dt><dd id="archive-first">—</dd>
+            <dt>末条记录</dt><dd id="archive-last">—</dd>
+          </dl>
+          <p id="archive-quota" class="quota"></p>
+        </div>
+        <div class="recap">
+          <div id="loaded-a">甲部档案：未读取（冷开不预读）</div>
+          <div id="loaded-b">乙部档案：未读取（冷开不预读）</div>
+        </div>
+        <p class="hint">每份档案只在对应部门入口被打开时才按需读取；冷开停留在合同总览不加载任何档案脚本。</p>
+      </section>
 
-    <div class="card">
-      <h2>通知修订记录</h2>
-      <ul id="revision-log" class="revision-log"></ul>
+      <section class="panel" data-test="network" aria-labelledby="net-title">
+        <h2 id="net-title">传输观测</h2>
+        <p id="net-cold" class="net"></p>
+        <p id="net-a" class="net"></p>
+        <p id="net-b" class="net"></p>
+      </section>
     </div>
-
-    <div class="card perf-card">
-      <h2>浏览器性能观测</h2>
-      <p id="perf" class="perf" aria-live="off"></p>
-    </div>
-  </section>
+  </div>
 </main>
-<script type="module" src="/src/app.js"></script>
+<script type="module" src="/src/console.js"></script>
 </body>
 </html>

@@ -17,16 +17,20 @@ const HOST = process.env.HOST || '0.0.0.0';
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
 };
 
-// 与附件 dist/lab.json 相同的延迟语义（毫秒）
+// 与附件 dist/lab.json 相同的延迟语义（毫秒）。部门档案按附件 120ms 语义延迟：
+// 该延迟发生在响应体写出之前，故服务端计时不含等待，等待只能在客户端观测。
 const DELAY_MS = {
   '/data/old.json': 330,
   '/data/current.json': 40,
+  '/archives/A.mjs': 120,
+  '/archives/B.mjs': 120,
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -57,6 +61,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, {
       'content-type': MIME[extname(filePath)] || 'application/octet-stream',
       'cache-control': 'no-store',
+      'content-length': String(body.length),
     });
     res.end(body);
   } catch {

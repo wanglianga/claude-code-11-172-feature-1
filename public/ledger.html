@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>席位设备管理与客户端模拟</title>
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+<main class="layout">
+  <header class="page-head">
+    <h1>软件席位 · 本地设备管理</h1>
+    <p id="stats" class="stats" aria-live="polite"></p>
+  </header>
+
+  <section class="toolbar" aria-label="筛选与同步">
+    <label class="field">设备号筛选
+      <input id="find" type="search" placeholder="输入设备号片段，如 D2399" autocomplete="off">
+    </label>
+    <label class="field">状态筛选
+      <select id="state-filter">
+        <option value="all">全部状态</option>
+        <option value="active">占用中</option>
+        <option value="known">在线正常</option>
+        <option value="inactive">失联（席位保留）</option>
+        <option value="released">已释放</option>
+      </select>
+    </label>
+    <button id="clear-filter" type="button">清除筛选</button>
+    <button id="reload" type="button" class="primary">同步设备（模拟重连通知）</button>
+  </section>
+
+  <section class="list-panel">
+    <div class="list-head">
+      <h2>设备台账（虚拟滚动）</h2>
+      <p id="count" class="count" aria-live="polite"></p>
+    </div>
+    <div class="ledger-frame">
+      <div class="ledger-cols" aria-hidden="true">
+        <span>设备号</span><span>状态</span><span>版本</span><span>席位</span><span>备注</span>
+      </div>
+      <div id="ledger" tabindex="0" role="listbox" aria-label="设备列表" aria-multiselectable="false"></div>
+    </div>
+    <p id="empty-hint" class="muted" hidden>当前筛选没有匹配设备。</p>
+    <div class="list-actions">
+      <button id="next" type="button">下一批（向后 25 行）</button>
+      <button id="end" type="button">跳到末尾</button>
+      <span class="kbd-hint">列表聚焦后可用 ↑ / ↓ 浏览并选中，无需输入精确设备号</span>
+    </div>
+  </section>
+
+  <section class="side">
+    <div class="card">
+      <h2>设备详情与选中行</h2>
+      <div id="detail"></div>
+      <p id="client-seat" class="client-seat" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="card">
+      <h2>本地客户端模拟</h2>
+      <p class="muted">客户端只读取服务已确认的席位状态；失联不会自行释放。</p>
+      <label class="field">查询设备号
+        <input id="client-lookup" type="search" placeholder="如 D2399，支持部分匹配" autocomplete="off">
+      </label>
+      <button id="client-query" type="button">查询客户端席位</button>
+      <p id="client-result" class="client-result" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="card">
+      <h2>通知修订记录</h2>
+      <ul id="revision-log" class="revision-log"></ul>
+    </div>
+
+    <div class="card perf-card">
+      <h2>浏览器性能观测</h2>
+      <p id="perf" class="perf" aria-live="off"></p>
+    </div>
+  </section>
+</main>
+<script type="module" src="/src/app.js"></script>
+</body>
+</html>
